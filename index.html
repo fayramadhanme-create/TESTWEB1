@@ -385,7 +385,9 @@
       display: grid;
       place-items: center;
       border-radius: 14px;
-      background: var(--surface);
+      background: #FFFFFF;
+      padding: 2px;
+      border: 1px solid var(--border);
       overflow: hidden;
     }
     .brand-logo-wrap img {
@@ -1606,7 +1608,7 @@
 
         <div>
           <h4>Peta Mini Lokasi</h4>
-          <a href="https://maps.app.goo.gl/JxkQQhuwJ52ajP3r6" target="_blank" rel="noopener noreferrer" style="display:block;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
+          <a href="https://www.google.com/maps/search/?api=1&query=SLB+Kembar+Karya+Pembangunan+3+Jl+Mujair+I+No+1+Kayuringin+Jaya+Bekasi+Selatan" target="_blank" rel="noopener noreferrer" style="display:block;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
             <svg viewBox="0 0 260 120" width="100%" height="110" role="img" aria-label="Peta mini lokasi Bekasi Selatan">
               <rect width="260" height="120" fill="#1E3A5F" />
               <path d="M0 30 L260 44 M0 82 L260 72 M62 0 L80 120 M168 0 L150 120" stroke="#3B82F6" stroke-width="5" stroke-opacity="0.35" />
@@ -1698,10 +1700,10 @@
     /* ============================================================
        1. KONFIGURASI UTAMA & PENYIMPANAN AMAN (localStorage try/catch)
     ============================================================ */
-    const STORAGE_KEY = "slb_kkp3_site_v4";
+    const STORAGE_KEY = "slb_kkp3_site_v5";
     const PPDB_KEY = "slb_kkp3_ppdb_v1";
     const MSG_KEY = "slb_kkp3_messages_v1";
-    const EXTERNAL_LOGO_PATHS = ["logo.jpeg"];
+    const EXTERNAL_LOGO_PATHS = ["logo_2.jpeg", "logo.jpeg"];
     const EXTERNAL_HERO_PATHS = ["FOTO SEKOLAH_2.jpeg", "FOTO SEKOLAH.jpeg"];
 
     const DEFAULT_DATA = {
@@ -1882,14 +1884,21 @@
     /* ============================================================
        2. GENERATOR SVG: LOGO BPS & K, FASAD GEDUNG, SCENE & TUR 360°
     ============================================================ */
+    function getPentagonPoints(r, cx = 200, cy = 212) {
+      return Array.from({ length: 5 }, (_, i) => {
+        const a = (-90 + i * 72) * Math.PI / 180;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      });
+    }
+
+    function formatPentagonAttr(r, cx = 200, cy = 212) {
+      return getPentagonPoints(r, cx, cy)
+        .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+        .join(" ");
+    }
+
     function buildPentagonRopePaths() {
-      const pts = [
-        [200, 26],
-        [374, 152],
-        [308, 358],
-        [92, 358],
-        [26, 152]
-      ];
+      const pts = getPentagonPoints(179);
       let segments = "";
       for (let i = 0; i < pts.length; i++) {
         const [x1, y1] = pts[i];
@@ -1897,90 +1906,162 @@
         const dx = x2 - x1;
         const dy = y2 - y1;
         const len = Math.hypot(dx, dy);
-        const nx = -dy / len;
-        const ny = dx / len;
-        const steps = 11;
+        const ux = dx / len;
+        const uy = dy / len;
+        const nx = -uy;
+        const ny = ux;
+        const steps = 14;
         for (let s = 0; s < steps; s++) {
-          const t0 = s / steps;
-          const t1 = (s + 0.72) / steps;
+          const t0 = (s + 0.14) / steps;
+          const t1 = (s + 0.62) / steps;
+          const tilt = 6.2;
+          const w = 9.0;
           const ax = x1 + dx * t0;
           const ay = y1 + dy * t0;
           const bx = x1 + dx * t1;
           const by = y1 + dy * t1;
-          const w = 10;
-          segments += `<polygon points="${(ax + nx * w).toFixed(1)},${(ay + ny * w).toFixed(1)} ${(bx + nx * w).toFixed(1)},${(by + ny * w).toFixed(1)} ${(bx - nx * w * 0.45).toFixed(1)},${(by - ny * w * 0.45).toFixed(1)} ${(ax - nx * w * 0.85).toFixed(1)},${(ay - ny * w * 0.85).toFixed(1)}" fill="${s % 2 === 0 ? '#F59E0B' : '#EA580C'}" stroke="#78350F" stroke-width="1.2" />`;
+          const p1x = ax + nx * w + ux * tilt;
+          const p1y = ay + ny * w + uy * tilt;
+          const p2x = bx + nx * w + ux * tilt;
+          const p2y = by + ny * w + uy * tilt;
+          const p3x = bx - nx * w - ux * tilt;
+          const p3y = by - ny * w - uy * tilt;
+          const p4x = ax - nx * w - ux * tilt;
+          const p4y = ay - ny * w - uy * tilt;
+          segments += `<polygon points="${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)} ${p3x.toFixed(1)},${p3y.toFixed(1)} ${p4x.toFixed(1)},${p4y.toFixed(1)}" fill="${s % 2 === 0 ? '#F59E0B' : '#FBBF24'}" />`;
         }
       }
       return segments;
     }
 
     function svgSchoolLogo(size = 64, idPrefix = "lg") {
-      const teeth = Array.from({ length: 18 }, (_, i) => {
-        const a = (i * 20) * Math.PI / 180;
-        const cx = 200 + Math.cos(a) * 86;
-        const cy = 198 + Math.sin(a) * 86;
-        return `<rect x="${(cx - 8).toFixed(1)}" y="${(cy - 8).toFixed(1)}" width="16" height="16" rx="2" fill="#DC2626" transform="rotate(${i * 20} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
+      // Roda gigi merah bergaris putih (menyesuaikan logo_2.jpeg)
+      const gearTeeth = (halfW, halfH, rBase, fill) => Array.from({ length: 16 }, (_, i) => {
+        const a = (i * 22.5) * Math.PI / 180;
+        const cx = 200 + Math.cos(a) * rBase;
+        const cy = 198 + Math.sin(a) * rBase;
+        return `<rect x="${(cx - halfW).toFixed(1)}" y="${(cy - halfH).toFixed(1)}" width="${(halfW * 2).toFixed(1)}" height="${(halfH * 2).toFixed(1)}" rx="2.5" fill="${fill}" transform="rotate(${i * 22.5} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
       }).join("");
 
-      const topArcId = `${idPrefix}-top-arc`;
-      const botArcId = `${idPrefix}-bot-arc`;
+      const ropeClipId = `${idPrefix}-rope-clip`;
+      const gearArcId = `${idPrefix}-gear-arc`;
+      const flameGradId = `${idPrefix}-flame-grad`;
+      const flameInnerId = `${idPrefix}-flame-inner`;
 
-      return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" role="img" aria-label="Logo Yayasan Pembangunan BPS & K Kota Bekasi" xmlns="http://www.w3.org/2000/svg">
-        <rect width="400" height="400" rx="34" fill="#0B1220"/>
-        <polygon points="200,26 374,152 308,358 92,358 26,152" fill="#0D4A8C" stroke="#1E3A8A" stroke-width="4"/>
-        ${buildPentagonRopePaths()}
+      return `<svg viewBox="0 0 400 400" width="${size}" height="${size}" role="img" aria-label="Logo SLB K.K 3 Yayasan Pembangunan BPS&amp;K Kota Bekasi" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <path id="${topArcId}" d="M 136 198 A 64 64 0 0 1 264 198" />
-          <path id="${botArcId}" d="M 130 202 A 70 70 0 0 0 270 202" />
+          <clipPath id="${ropeClipId}">
+            <polygon points="${formatPentagonAttr(190)}" />
+          </clipPath>
+          <!-- Busur berlawanan arah jarum jam dari kiri-atas melewati bawah ke kanan-atas -->
+          <path id="${gearArcId}" d="M 130 186 A 71 71 0 1 0 270 186" />
+          <linearGradient id="${flameGradId}" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#FACC15" />
+            <stop offset="55%" stop-color="#F59E0B" />
+            <stop offset="100%" stop-color="#EA580C" />
+          </linearGradient>
+          <linearGradient id="${flameInnerId}" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#FEF9C3" />
+            <stop offset="100%" stop-color="#FDE047" />
+          </linearGradient>
         </defs>
-        ${teeth}
-        <circle cx="200" cy="198" r="82" fill="#DC2626"/>
-        <circle cx="200" cy="198" r="52" fill="#0D4A8C"/>
-        <text fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="14" letter-spacing="1.4">
-          <textPath href="#${topArcId}" startOffset="50%" text-anchor="middle">YAYASAN</textPath>
+
+        <!-- Latar Putih Bersih -->
+        <rect width="400" height="400" rx="28" fill="#FFFFFF" />
+
+        <!-- Bingkai Segilima Luar Biru-Ungu -->
+        <polygon points="${formatPentagonAttr(194)}" fill="#FFFFFF" stroke="#2E3192" stroke-width="3.5" stroke-linejoin="miter" />
+
+        <!-- Motif Tali Tambang Oranye-Emas di Dalam Bingkai -->
+        <g clip-path="url(#${ropeClipId})">
+          ${buildPentagonRopePaths()}
+        </g>
+
+        <!-- Pemisah Putih & Isi Segilima Biru-Ungu -->
+        <polygon points="${formatPentagonAttr(171)}" fill="#FFFFFF" />
+        <polygon points="${formatPentagonAttr(168)}" fill="#2E3192" />
+        <polygon points="${formatPentagonAttr(162)}" fill="#2E3192" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="miter" />
+
+        <!-- Halo Putih Roda Gigi -->
+        <g>
+          ${gearTeeth(11, 11, 80, "#FFFFFF")}
+          <circle cx="200" cy="198" r="85" fill="#FFFFFF" />
+        </g>
+
+        <!-- Roda Gigi Merah Utama -->
+        <g>
+          ${gearTeeth(8.5, 8.5, 80, "#F50505")}
+          <circle cx="200" cy="198" r="81.5" fill="#F50505" />
+          <circle cx="200" cy="198" r="51.5" fill="#2E3192" />
+        </g>
+
+        <!-- Teks Melingkar di Dalam Roda Gigi -->
+        <text fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="12.6" letter-spacing="0.25">
+          <textPath href="#${gearArcId}" startOffset="50%" text-anchor="middle">SLB K.K 3 YAYASAN PEMBANGUNAN</textPath>
         </text>
-        <text fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="13.5" letter-spacing="1">
-          <textPath href="#${botArcId}" startOffset="50%" text-anchor="middle">PEMBANGUNAN</textPath>
-        </text>
-        <!-- Obor Tengah -->
-        <polygon points="184,152 216,258 228,254 198,148" fill="#F59E0B" stroke="#78350F" stroke-width="1"/>
-        <path d="M180 156 C172 132, 184 118, 200 112 C214 118, 210 138, 196 154 Z" fill="#F59E0B"/>
-        <path d="M186 126 C188 102, 208 90, 210 72 C222 92, 214 116, 194 128 Z" fill="#FFFFFF"/>
-        <path d="M189 124 C194 106, 208 98, 210 86 C214 102, 205 118, 193 125 Z" fill="#DC2626"/>
+
+        <!-- Gagang Obor (di belakang teks BPS&K) -->
+        <polygon points="183,152 223,239 235,233 198,146" fill="#F59E0B" stroke="#D97706" stroke-width="1" />
+
+        <!-- Cawan & Nyala Api Obor Kuning-Oranye -->
+        <ellipse cx="187" cy="147" rx="18" ry="8" transform="rotate(-24 187 147)" fill="#FBBF24" stroke="#EA580C" stroke-width="1.5" />
+        <path d="M172 146 C164 128, 174 110, 192 98 C196 106, 194 116, 198 118 C206 106, 210 90, 214 78 C219 96, 218 116, 208 130 C215 126, 220 116, 221 106 C228 122, 218 140, 201 149 Z" fill="url(#${flameGradId})" stroke="#EA580C" stroke-width="1.2" stroke-linejoin="round" />
+        <path d="M177 144 C174 129, 182 117, 192 108 C195 117, 196 123, 202 124 C208 116, 211 105, 213 96 C214 112, 208 132, 196 144 Z" fill="url(#${flameInnerId})" />
+
         <!-- Tangkai Padi (Kiri) -->
-        <path d="M186 304 Q92 276 116 142" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
-        <g fill="#FEF08A" stroke="#D97706" stroke-width="1.5">
-          <ellipse cx="100" cy="186" rx="14" ry="6" transform="rotate(-38 100 186)"/>
-          <ellipse cx="122" cy="164" rx="14" ry="6" transform="rotate(32 122 164)"/>
-          <ellipse cx="96" cy="218" rx="14" ry="6" transform="rotate(-48 96 218)"/>
-          <ellipse cx="122" cy="204" rx="14" ry="6" transform="rotate(20 122 204)"/>
-          <ellipse cx="104" cy="250" rx="14" ry="6" transform="rotate(-58 104 250)"/>
-          <ellipse cx="132" cy="242" rx="14" ry="6" transform="rotate(14 132 242)"/>
-          <ellipse cx="124" cy="278" rx="14" ry="6" transform="rotate(-68 124 278)"/>
-          <ellipse cx="152" cy="274" rx="14" ry="6" transform="rotate(8 152 274)"/>
+        <path d="M210 302 Q90 278 112 132" fill="none" stroke="#B45309" stroke-width="4.5" stroke-linecap="round" />
+        <g fill="#FDE68A" stroke="#92400E" stroke-width="1.4">
+          <ellipse cx="109" cy="134" rx="12" ry="5" transform="rotate(-70 109 134)" />
+          <ellipse cx="96" cy="158" rx="13" ry="5.5" transform="rotate(-48 96 158)" />
+          <ellipse cx="118" cy="154" rx="13" ry="5.5" transform="rotate(28 118 154)" />
+          <ellipse cx="92" cy="186" rx="14" ry="5.8" transform="rotate(-52 92 186)" />
+          <ellipse cx="114" cy="182" rx="13" ry="5.5" transform="rotate(22 114 182)" />
+          <ellipse cx="92" cy="216" rx="14" ry="5.8" transform="rotate(-58 92 216)" />
+          <ellipse cx="116" cy="212" rx="13.5" ry="5.5" transform="rotate(14 116 212)" />
+          <ellipse cx="99" cy="246" rx="14" ry="5.8" transform="rotate(-64 99 246)" />
+          <ellipse cx="124" cy="242" rx="13.5" ry="5.5" transform="rotate(6 124 242)" />
+          <ellipse cx="118" cy="272" rx="14" ry="5.8" transform="rotate(-72 118 272)" />
+          <ellipse cx="144" cy="270" rx="13.5" ry="5.5" transform="rotate(-2 144 270)" />
         </g>
-        <!-- Kapas (Kanan) -->
-        <path d="M214 304 Q308 276 284 142" fill="none" stroke="#15803D" stroke-width="5" stroke-linecap="round"/>
-        <g fill="#16A34A">
-          <ellipse cx="294" cy="176" rx="12" ry="5" transform="rotate(34 294 176)"/>
-          <ellipse cx="274" cy="196" rx="12" ry="5" transform="rotate(-24 274 196)"/>
-          <ellipse cx="298" cy="222" rx="12" ry="5" transform="rotate(42 298 222)"/>
-          <ellipse cx="272" cy="246" rx="12" ry="5" transform="rotate(-18 272 246)"/>
-          <ellipse cx="282" cy="274" rx="12" ry="5" transform="rotate(50 282 274)"/>
+
+        <!-- Tangkai Kapas / Melati (Kanan) -->
+        <path d="M190 302 Q310 278 288 132" fill="none" stroke="#15803D" stroke-width="4.5" stroke-linecap="round" />
+        <g fill="#16A34A" stroke="#14532D" stroke-width="0.9">
+          <ellipse cx="298" cy="158" rx="12" ry="4.5" transform="rotate(42 298 158)" />
+          <ellipse cx="278" cy="184" rx="12" ry="4.5" transform="rotate(-28 278 184)" />
+          <ellipse cx="304" cy="204" rx="12" ry="4.5" transform="rotate(44 304 204)" />
+          <ellipse cx="274" cy="228" rx="12.5" ry="4.8" transform="rotate(-22 274 228)" />
+          <ellipse cx="294" cy="256" rx="12.5" ry="4.8" transform="rotate(52 294 256)" />
         </g>
-        <g fill="#FFFFFF" stroke="#15803D" stroke-width="2">
-          <circle cx="284" cy="144" r="7"/><circle cx="278" cy="176" r="7"/><circle cx="296" cy="202" r="7"/>
-          <circle cx="276" cy="228" r="7"/><circle cx="288" cy="256" r="7"/><circle cx="262" cy="276" r="7"/>
+        <g fill="#FFFFFF" stroke="#15803D" stroke-width="1.8">
+          <circle cx="288" cy="134" r="6.8" />
+          <circle cx="281" cy="160" r="6.8" />
+          <circle cx="300" cy="180" r="6.5" />
+          <circle cx="294" cy="206" r="6.8" />
+          <circle cx="278" cy="212" r="6.5" />
+          <circle cx="288" cy="238" r="6.8" />
+          <circle cx="268" cy="256" r="6.8" />
+          <circle cx="252" cy="274" r="6.5" />
         </g>
-        <text x="200" y="206" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="25">BPS &amp; K</text>
-        <text x="200" y="330" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="28" letter-spacing="1.2">KOTA BEKASI</text>
+
+        <!-- Tulisan Tengah BPS&K -->
+        <text x="200" y="208" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="27" letter-spacing="-0.6">BPS&amp;K</text>
+
+        <!-- Tulisan Bawah KOTA BEKASI -->
+        <text x="200" y="330" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="800" font-size="25" letter-spacing="0.9">KOTA BEKASI</text>
       </svg>`;
+    }
+
+    function fallbackToSvgLogo(imgEl, size, idPrefix) {
+      if (imgEl && imgEl.parentElement) {
+        imgEl.parentElement.innerHTML = svgSchoolLogo(size, idPrefix);
+      }
     }
 
     function getActiveLogoMarkup(size, idPrefix) {
       const custom = SCHOOL_DATA.logoDataUrl || APP_STATE.detectedLogoUrl;
       if (custom) {
-        return `<img src="${escapeHtml(custom)}" alt="Logo Yayasan Pembangunan BPS &amp; K Kota Bekasi" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="this.parentElement.innerHTML='';" />`;
+        return `<img src="${escapeHtml(custom)}" alt="Logo SLB K.K 3 Yayasan Pembangunan BPS&amp;K Kota Bekasi" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="fallbackToSvgLogo(this, ${size}, '${idPrefix}')" />`;
       }
       return svgSchoolLogo(size, idPrefix);
     }
@@ -2140,14 +2221,19 @@
     }
 
     function probeExternalAssets() {
-      // Coba muat logo.jpeg jika tersedia satu folder dengan index.html
+      // Coba muat logo_2.jpeg lalu logo.jpeg jika tersedia satu folder dengan index.html
       if (!SCHOOL_DATA.logoDataUrl) {
-        const probeLogo = new Image();
-        probeLogo.onload = () => {
-          APP_STATE.detectedLogoUrl = EXTERNAL_LOGO_PATHS[0];
-          renderLogoSlots();
+        const tryLogo = (idx) => {
+          if (idx >= EXTERNAL_LOGO_PATHS.length) return;
+          const probeLogo = new Image();
+          probeLogo.onload = () => {
+            APP_STATE.detectedLogoUrl = EXTERNAL_LOGO_PATHS[idx];
+            renderLogoSlots();
+          };
+          probeLogo.onerror = () => tryLogo(idx + 1);
+          probeLogo.src = EXTERNAL_LOGO_PATHS[idx];
         };
-        probeLogo.src = EXTERNAL_LOGO_PATHS[0];
+        tryLogo(0);
       }
 
       // Coba muat FOTO SEKOLAH_2.jpeg lalu FOTO SEKOLAH.jpeg
@@ -2725,10 +2811,10 @@
               </div>
               <div id="logo-showcase-box" class="logo-showcase light">${getActiveLogoMarkup(210, "atr")}</div>
               <ul style="margin:14px 0 0;padding-left:18px;color:var(--text-muted);font-size:0.88rem;line-height:1.7;">
-                <li><strong>Segilima Biru &amp; Tali Tambang Emas:</strong> Persatuan kokoh berlandaskan nilai Pancasila.</li>
-                <li><strong>Roda Gigi Merah:</strong> Semangat kerja nyata, keterampilan, dan pembangunan berkelanjutan.</li>
-                <li><strong>Obor Berapi:</strong> Penerang ilmu pengetahuan dan harapan bagi masa depan peserta didik.</li>
-                <li><strong>Padi &amp; Kapas:</strong> Harapan kesejahteraan, keadilan, dan kemandirian hidup.</li>
+                <li><strong>Segilima Biru-Ungu &amp; Bingkai Tali Oranye:</strong> Persatuan kokoh berlandaskan nilai Pancasila.</li>
+                <li><strong>Roda Gigi Merah &amp; Tulisan Melingkar:</strong> Semangat karya nyata <em>SLB K.K 3 Yayasan Pembangunan</em>.</li>
+                <li><strong>Obor Bernyala Kuning-Oranye:</strong> Penerang ilmu pengetahuan dan harapan masa depan peserta didik.</li>
+                <li><strong>Padi &amp; Kapas:</strong> Harapan kesejahteraan, keadilan, dan kemandirian hidup di Kota Bekasi.</li>
               </ul>
             </div>
             <div class="card">
@@ -3372,9 +3458,9 @@
             <div class="card">
               <h3 style="margin-top:0;color:var(--primary);">Logo &amp; Foto Background Beranda</h3>
               <div class="form-group">
-                <label>Unggah / Ganti Logo Sekolah (logo.jpeg)</label>
+                <label>Unggah / Ganti Logo Sekolah (logo_2.jpeg)</label>
                 <input class="form-control" type="file" accept="image/*" onchange="handleAssetUpload(event, 'logo')" />
-                <button class="btn btn-outline btn-sm" type="button" style="align-self:flex-start;margin-top:4px;" onclick="resetAsset('logo')">Reset ke Logo Vektor BPS &amp; K</button>
+                <button class="btn btn-outline btn-sm" type="button" style="align-self:flex-start;margin-top:4px;" onclick="resetAsset('logo')">Reset ke Logo Vektor BPS&amp;K</button>
               </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label>Unggah / Ganti Foto Background Beranda (FOTO SEKOLAH_2.jpeg)</label>
